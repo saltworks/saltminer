@@ -173,8 +173,7 @@ def discover_ghas_instances(config_dir: str) -> List[str]:
     return instances
 
 
-def run_instance(source_name: str, first_load: bool,
-                 config_root: "str | None" = None) -> bool:
+def run_instance(source_name: str, first_load: bool) -> bool:
     """
     Run a single GHAS adapter instance. Returns True on success, False on failure.
 
@@ -184,11 +183,7 @@ def run_instance(source_name: str, first_load: bool,
     log = logging.getLogger("RunGHASAdapter")
     log.info("=== Starting instance: %s ===", source_name)
     try:
-        # Pass the resolved root explicitly. Application would otherwise fall
-        # back to a 'Config' dir relative to the CWD, which fails whenever the
-        # script is launched from anywhere but Saltworks.SaltMiner.Python/
-        # (the VS Code debugger launches from the repo root).
-        app = Application(config_root) if config_root else Application()
+        app = Application()
         adapter = GHASAdapter(app, source_name)
         adapter.run_sync(first_load=first_load)
         log.info("=== Completed instance: %s ===", source_name)
