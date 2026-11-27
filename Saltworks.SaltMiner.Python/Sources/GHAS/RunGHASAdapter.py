@@ -231,7 +231,7 @@ def main():
     )
     args = parser.parse_args()
 
-    configure_logging(args.log_level)
+    Application(resolve_config_root())  # must precede any logging so Application's handlers (file + ECS) are installed
     log = logging.getLogger("RunGHASAdapter")
 
     try:

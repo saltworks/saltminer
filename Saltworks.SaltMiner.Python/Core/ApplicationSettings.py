@@ -82,9 +82,9 @@ class ApplicationSettings(object):
             self.Set(section, key, val, save)
 
     def __ShouldBeEncrypted(self, key, value):
-        for k in self.__EncryptSuffixes:
-            return key.lower().endswith(k.lower()) and not self.__IsEncrypted(value) and value
-        return False
+        if not value or not isinstance(value, str) or self.__IsEncrypted(value):
+            return False
+        return any(key.lower().endswith(k.lower()) for k in self.__EncryptSuffixes)
 
     def __MakeItDirty(self, section, isSource):
         if isSource:
