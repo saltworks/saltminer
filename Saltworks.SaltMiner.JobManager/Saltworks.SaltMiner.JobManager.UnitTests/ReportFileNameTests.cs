@@ -21,6 +21,8 @@
 using System.Text.RegularExpressions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Saltworks.SaltMiner.JobManager.Helpers;
+using Saltworks.SaltMiner.UiApiClient;
+using Saltworks.SaltMiner.UiApiClient.ViewModels;
 
 namespace Saltworks.SaltMiner.JobManager.UnitTests;
 
@@ -49,5 +51,56 @@ public class ReportFileNameTests
     public void AppendTimestamp_FallbackName()
     {
         Assert.AreEqual("Report-7f67_1790694810", ReportFileName.AppendTimestamp("Report-7f67", GeneratedAt));
+    }
+
+    private static EngagementSummary Summary() => new()
+    {
+        Id = "eng1", Name = "Acme", Customer = null,
+        Attributes = [new TextField { Name = "Region", Value = "EU" }]
+    };
+
+    private static EngagementFull Full() => new()
+    {
+        Id = "eng1", Name = "Acme", Customer = null,
+        Attributes = [new TextField { Name = "Region", Value = "EU" }]
+    };
+
+    [TestMethod]
+    public void GetReportName_UnknownAttribute_Summary()
+        => Assert.AreEqual("_eng1", ReportFileName.GetReportName("{Attributes.NoSuchAttr}_{Id}", Summary()));
+
+    [TestMethod]
+    public void GetReportName_UnknownAttribute_Full()
+        => Assert.AreEqual("_eng1", ReportFileName.GetReportName("{Attributes.NoSuchAttr}_{Id}", Full()));
+
+    [TestMethod]
+    public void GetReportName_UnknownProperty_Summary()
+        => Assert.AreEqual("_eng1", ReportFileName.GetReportName("{NoSuchProperty}_{Id}", Summary()));
+
+    [TestMethod]
+    public void GetReportName_UnknownProperty_Full()
+        => Assert.AreEqual("_eng1", ReportFileName.GetReportName("{NoSuchProperty}_{Id}", Full()));
+
+    [TestMethod]
+    public void GetReportName_NullProperty_Summary()
+        => Assert.AreEqual("_eng1", ReportFileName.GetReportName("{Customer}_{Id}", Summary()));
+
+    [TestMethod]
+    public void GetReportName_NullProperty_Full()
+        => Assert.AreEqual("_eng1", ReportFileName.GetReportName("{Customer}_{Id}", Full()));
+
+    [TestMethod]
+    public void GetReportName_Default_Summary()
+        => Assert.AreEqual("Acme_eng1", ReportFileName.GetReportName("{Name}_{Id}", Summary()));
+
+    [TestMethod]
+    public void GetReportName_Default_Full()
+        => Assert.AreEqual("Acme_eng1", ReportFileName.GetReportName("{Name}_{Id}", Full()));
+
+    [TestMethod]
+    public void GetReportName_KnownAttribute_BothOverloads()
+    {
+        Assert.AreEqual("EU_eng1", ReportFileName.GetReportName("{Attributes.Region}_{Id}", Summary()));
+        Assert.AreEqual("EU_eng1", ReportFileName.GetReportName("{Attributes.Region}_{Id}", Full()));
     }
 }
