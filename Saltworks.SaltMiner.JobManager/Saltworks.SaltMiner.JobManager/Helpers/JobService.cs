@@ -102,7 +102,7 @@ namespace Saltworks.SaltMiner.JobManager.Helpers
                     }
                     catch (Exception ex) when (ex is not DataClientException)
                     {
-                        // One failed job must not stop the JobManager (PBI-164). The processor has already marked the job Error.
+                        // One failed job must not stop the JobManager. The processor has already marked the job Error.
                         processing = false;
                         Logger.LogError(ex, "Job type {JobType} failed and was skipped: [{Type}] {Msg}", pendingResult.Data.Type, ex.GetType().Name, ex.Message);
                         return;

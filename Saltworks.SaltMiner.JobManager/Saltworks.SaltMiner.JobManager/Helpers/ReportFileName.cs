@@ -99,7 +99,7 @@ namespace Saltworks.SaltMiner.JobManager.Helpers
 
         /// <summary>
         /// Looks up an attribute by name. An attribute that is not defined, or has no value, gives an
-        /// empty segment and a warning, so one bad placeholder cannot fail the report (PBI-164).
+        /// empty segment and a warning, so one bad placeholder cannot fail the report.
         /// </summary>
         private static string ResolveAttribute(List<TextField> attributes, string name, string placeholder, ILogger logger)
         {
@@ -114,7 +114,7 @@ namespace Saltworks.SaltMiner.JobManager.Helpers
 
         /// <summary>
         /// Reads a property of the engagement by name. An unknown property or a null value gives an
-        /// empty segment and a warning (PBI-164).
+        /// empty segment and a warning.
         /// </summary>
         private static string ResolveProperty(object engagement, string name, string placeholder, ILogger logger)
         {
