@@ -214,9 +214,21 @@ def _story_roots(document) -> list:
     return roots
 
 
+def _holds_picture(drawing) -> bool:
+    """True when the drawing's graphicData has a direct `pic:pic` child.
+
+    Shapes, text boxes, groups, charts and SmartArt carry other graphicData content and keep
+    their template size, as under .NET, which resized pictures only.
+    """
+    return bool(drawing.xpath("./a:graphic/a:graphicData/pic:pic"))
+
+
 def resize_pictures(document, max_width_pt: float = 216, max_height_pt: float = 288,
                     static_alt: str = "StaticImage") -> int:
-    """Apply .NET's resize to every picture in the body, headers and footers; return the count."""
+    """Apply .NET's resize to every picture in the body, headers and footers; return the count.
+
+    Only drawings that hold a picture are resized; shapes, text boxes and groups are left alone.
+    """
     max_w, max_h = int(max_width_pt), int(max_height_pt)
     resized = 0
     ids: list[str] = []
@@ -226,6 +238,8 @@ def resize_pictures(document, max_width_pt: float = 216, max_height_pt: float = 
         for shape in list(root.iter(qn("wp:inline"))) + list(root.iter(qn("wp:anchor"))):
             doc_pr = shape.find(qn("wp:docPr"))
             if doc_pr is not None and doc_pr.get("descr") == static_alt:
+                continue
+            if not _holds_picture(shape):
                 continue
             extent = shape.find(qn("wp:extent"))
             if extent is None:
