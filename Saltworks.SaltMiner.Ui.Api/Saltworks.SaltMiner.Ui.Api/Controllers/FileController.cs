@@ -127,7 +127,7 @@ namespace Saltworks.SaltMiner.Ui.Api.Controllers
             if(path == null)
             {
                 Logger.LogCritical("File '{FileId}' not found on server", fileId);
-                return null;
+                return NotFound();
             }
             var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None, 4096);
             var attachment = Context.GetAttachmentByFileId(fileId);
