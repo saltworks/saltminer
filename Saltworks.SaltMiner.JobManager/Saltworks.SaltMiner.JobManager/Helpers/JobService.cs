@@ -71,32 +71,42 @@ namespace Saltworks.SaltMiner.JobManager.Helpers
                 if (pendingResult?.Data != null)
                 {
                     processing = true;
-                    Logger.LogInformation("Processing job type {JobType} started", pendingResult.Data.Type);
+                    try
+                    {
+                        Logger.LogInformation("Processing job type {JobType} started", pendingResult.Data.Type);
 
-                    if (pendingResult.Data.Type == Job.JobType.EngagementReport.ToString("g"))
-                    {
-                        var processor = ServiceProvider.GetRequiredService<ReportProcessor>();
-                        var consoleAppArgs = EngagementReportRuntimeConfig.GetArgs(false, args.CancelToken);
-                        processor.Run(EngagementReportRuntimeConfig.FromArgs(consoleAppArgs), pendingResult);
-                    }
-                    if (pendingResult.Data.Type == Job.JobType.PenIssuesImport.ToString("g"))
-                    {
-                        var processor = ServiceProvider.GetRequiredService<Processor.Issue.ImportProcessor>();
-                        processor.Run(PenIssueImportRuntimeConfig.FromArgs(args), pendingResult);
-                    }
-                    if (pendingResult.Data.Type == Job.JobType.PenTemplateIssuesImport.ToString("g"))
-                    {
-                        var processor = ServiceProvider.GetRequiredService<Processor.Issue.TemplateImportProcessor>();
-                        processor.Run(PenTemplateIssueImportRuntimeConfig.FromArgs(args), pendingResult);
-                    }
-                    if (pendingResult.Data.Type == Job.JobType.EngagementImport.ToString("g"))
-                    {
-                        var processor = ServiceProvider.GetRequiredService<ImportProcessor>();
-                        processor.Run(EngagementImportRuntimeConfig.FromArgs(args), pendingResult);
-                    }
+                        if (pendingResult.Data.Type == Job.JobType.EngagementReport.ToString("g"))
+                        {
+                            var processor = ServiceProvider.GetRequiredService<ReportProcessor>();
+                            var consoleAppArgs = EngagementReportRuntimeConfig.GetArgs(false, args.CancelToken);
+                            processor.Run(EngagementReportRuntimeConfig.FromArgs(consoleAppArgs), pendingResult);
+                        }
+                        if (pendingResult.Data.Type == Job.JobType.PenIssuesImport.ToString("g"))
+                        {
+                            var processor = ServiceProvider.GetRequiredService<Processor.Issue.ImportProcessor>();
+                            processor.Run(PenIssueImportRuntimeConfig.FromArgs(args), pendingResult);
+                        }
+                        if (pendingResult.Data.Type == Job.JobType.PenTemplateIssuesImport.ToString("g"))
+                        {
+                            var processor = ServiceProvider.GetRequiredService<Processor.Issue.TemplateImportProcessor>();
+                            processor.Run(PenTemplateIssueImportRuntimeConfig.FromArgs(args), pendingResult);
+                        }
+                        if (pendingResult.Data.Type == Job.JobType.EngagementImport.ToString("g"))
+                        {
+                            var processor = ServiceProvider.GetRequiredService<ImportProcessor>();
+                            processor.Run(EngagementImportRuntimeConfig.FromArgs(args), pendingResult);
+                        }
 
-                    processing = false;
-                    Logger.LogInformation("Processing job type {JobType} completed", pendingResult.Data.Type);
+                        processing = false;
+                        Logger.LogInformation("Processing job type {JobType} completed", pendingResult.Data.Type);
+                    }
+                    catch (Exception ex) when (ex is not DataClientException)
+                    {
+                        // One failed job must not stop the JobManager. The processor has already marked the job Error.
+                        processing = false;
+                        Logger.LogError(ex, "Job type {JobType} failed and was skipped: [{Type}] {Msg}", pendingResult.Data.Type, ex.GetType().Name, ex.Message);
+                        return;
+                    }
                 }
             }
             catch (DataClientException ex)

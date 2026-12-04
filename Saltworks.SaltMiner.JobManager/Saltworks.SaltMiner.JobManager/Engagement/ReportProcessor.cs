@@ -139,7 +139,7 @@ namespace Saltworks.SaltMiner.JobManager.Processor.Engagement
             var generatedAt = DateTimeOffset.UtcNow;
             var baseName = string.IsNullOrEmpty(Config.EngagementReportNameTemplate)
                 ? $"Report-{engagementSummary.Id}"
-                : ReportFileName.GetReportName(Config.EngagementReportNameTemplate, engagementSummary);
+                : ReportFileName.GetReportName(Config.EngagementReportNameTemplate, engagementSummary, Logger);
             var reportName = ReportFileName.AppendTimestamp(baseName, generatedAt);
 
             Logger.LogInformation("Filling report template '{Template}'", template.Template);

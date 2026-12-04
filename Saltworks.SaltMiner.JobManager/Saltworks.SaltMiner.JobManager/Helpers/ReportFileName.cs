@@ -18,7 +18,9 @@
 * ----
 */
 
-﻿using Saltworks.SaltMiner.UiApiClient.ViewModels;
+﻿using Microsoft.Extensions.Logging;
+using Saltworks.SaltMiner.UiApiClient;
+using Saltworks.SaltMiner.UiApiClient.ViewModels;
 using System.Text.RegularExpressions;
 
 namespace Saltworks.SaltMiner.JobManager.Helpers
@@ -32,7 +34,7 @@ namespace Saltworks.SaltMiner.JobManager.Helpers
         public static string AppendTimestamp(string reportName, DateTimeOffset generatedAt)
             => $"{reportName}_{generatedAt.ToUnixTimeSeconds()}";
 
-        public static string GetReportName(string template, EngagementSummary engagement)
+        public static string GetReportName(string template, EngagementSummary engagement, ILogger logger = null)
         {
             var fileName = template;
             var regex = new Regex(@"\{[^}]*\}");
@@ -46,8 +48,7 @@ namespace Saltworks.SaltMiner.JobManager.Helpers
                 if (fieldValue.StartsWith("Attributes"))
                 {
                     var property = fieldValue.Replace("Attributes.", "");
-                    newField = engagement.Attributes != null && engagement.Attributes.Count > 0
-                        ? (engagement.Attributes.FirstOrDefault(a => a.Name.Equals(property, StringComparison.OrdinalIgnoreCase)).Value ?? string.Empty) : string.Empty;
+                    newField = ResolveAttribute(engagement.Attributes, property, field, logger);
                 }
                 else if (fieldValue.StartsWith("dt|"))
                 {
@@ -60,9 +61,7 @@ namespace Saltworks.SaltMiner.JobManager.Helpers
                 }
                 else
                 {
-                    var type = engagement.GetType();
-                    var property = type.GetProperty(fieldValue);
-                    newField = property.GetValue(engagement, null).ToString();
+                    newField = ResolveProperty(engagement, fieldValue, field, logger);
                 }
 
                 fileName = fileName.Replace(field, SanitizeFilename(newField));
@@ -71,7 +70,7 @@ namespace Saltworks.SaltMiner.JobManager.Helpers
             return fileName;
         }
 
-        public static string GetReportName(string template, EngagementFull engagement)
+        public static string GetReportName(string template, EngagementFull engagement, ILogger logger = null)
         {
             var fileName = template;
             var regex = new Regex(@"\{[^}]*\}");
@@ -85,20 +84,47 @@ namespace Saltworks.SaltMiner.JobManager.Helpers
                 if (fieldValue.StartsWith("Attributes"))
                 {
                     var property = fieldValue.Replace("Attributes.", "");
-                    newField = engagement.Attributes != null && engagement.Attributes.Count > 0
-                        ? (engagement.Attributes.FirstOrDefault(a => a.Name.Equals(property, StringComparison.OrdinalIgnoreCase)).Value ?? string.Empty) : string.Empty;
+                    newField = ResolveAttribute(engagement.Attributes, property, field, logger);
                 }
                 else
                 {
-                    var type = engagement.GetType();
-                    var property = type.GetProperty(fieldValue);
-                    newField = property.GetValue(engagement, null).ToString();
+                    newField = ResolveProperty(engagement, fieldValue, field, logger);
                 }
 
                 fileName = fileName.Replace(field, newField);
             }
 
             return fileName;
+        }
+
+        /// <summary>
+        /// Looks up an attribute by name. An attribute that is not defined, or has no value, gives an
+        /// empty segment and a warning, so one bad placeholder cannot fail the report.
+        /// </summary>
+        private static string ResolveAttribute(List<TextField> attributes, string name, string placeholder, ILogger logger)
+        {
+            var value = attributes?.FirstOrDefault(a => a != null && string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase))?.Value;
+            if (value == null)
+            {
+                logger?.LogWarning("Report file name placeholder {Placeholder} resolved to an empty value: attribute not defined or empty", placeholder);
+                return string.Empty;
+            }
+            return value;
+        }
+
+        /// <summary>
+        /// Reads a property of the engagement by name. An unknown property or a null value gives an
+        /// empty segment and a warning.
+        /// </summary>
+        private static string ResolveProperty(object engagement, string name, string placeholder, ILogger logger)
+        {
+            var value = engagement.GetType().GetProperty(name)?.GetValue(engagement, null)?.ToString();
+            if (value == null)
+            {
+                logger?.LogWarning("Report file name placeholder {Placeholder} resolved to an empty value: property unknown or null", placeholder);
+                return string.Empty;
+            }
+            return value;
         }
 
         private static string SanitizeFilename(string filename)
