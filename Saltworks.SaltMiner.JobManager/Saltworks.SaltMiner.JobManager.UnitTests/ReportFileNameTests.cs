@@ -19,6 +19,7 @@
 */
 
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Saltworks.SaltMiner.JobManager.Helpers;
 using Saltworks.SaltMiner.UiApiClient;
@@ -102,5 +103,42 @@ public class ReportFileNameTests
     {
         Assert.AreEqual("EU_eng1", ReportFileName.GetReportName("{Attributes.Region}_{Id}", Summary()));
         Assert.AreEqual("EU_eng1", ReportFileName.GetReportName("{Attributes.Region}_{Id}", Full()));
+    }
+
+    private sealed class CapturingLogger : ILogger
+    {
+        public List<(LogLevel Level, string Text)> Entries { get; } = [];
+        public IDisposable BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+            => Entries.Add((logLevel, formatter(state, exception)));
+    }
+
+    [TestMethod]
+    public void GetReportName_UnknownAttribute_LogsOneWarning_Summary()
+    {
+        var logger = new CapturingLogger();
+        Assert.AreEqual("_eng1", ReportFileName.GetReportName("{Attributes.NoSuchAttr}_{Id}", Summary(), logger));
+        var warnings = logger.Entries.Where(e => e.Level == LogLevel.Warning).ToList();
+        Assert.AreEqual(1, warnings.Count);
+        StringAssert.Contains(warnings[0].Text, "Attributes.NoSuchAttr");
+    }
+
+    [TestMethod]
+    public void GetReportName_UnknownAttribute_LogsOneWarning_Full()
+    {
+        var logger = new CapturingLogger();
+        Assert.AreEqual("_eng1", ReportFileName.GetReportName("{Attributes.NoSuchAttr}_{Id}", Full(), logger));
+        var warnings = logger.Entries.Where(e => e.Level == LogLevel.Warning).ToList();
+        Assert.AreEqual(1, warnings.Count);
+        StringAssert.Contains(warnings[0].Text, "Attributes.NoSuchAttr");
+    }
+
+    [TestMethod]
+    public void GetReportName_ResolvedPlaceholders_LogNothing()
+    {
+        var logger = new CapturingLogger();
+        ReportFileName.GetReportName("{Name}_{Id}_{Attributes.Region}", Summary(), logger);
+        Assert.AreEqual(0, logger.Entries.Count);
     }
 }
