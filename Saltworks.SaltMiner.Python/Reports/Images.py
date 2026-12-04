@@ -215,7 +215,7 @@ def _story_roots(document) -> list:
 
 
 def _holds_picture(drawing) -> bool:
-    """True when the drawing's graphicData has a direct `pic:pic` child (PBI-166).
+    """True when the drawing's graphicData has a direct `pic:pic` child.
 
     Shapes, text boxes, groups, charts and SmartArt carry other graphicData content and keep
     their template size, as under .NET, which resized pictures only.

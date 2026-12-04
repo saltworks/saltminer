@@ -105,7 +105,7 @@ class Resize(unittest.TestCase):
         self.assertEqual(_extents(document)["wide"], (2000 * EMU_PER_POINT, 1000 * EMU_PER_POINT))
 
 
-# PBI-166: drawn shapes, text boxes and groups keep their template size; only pictures are capped.
+# Drawn shapes, text boxes and groups keep their template size; only pictures are capped.
 _NS = ('xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
        'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" '
        'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
@@ -159,7 +159,7 @@ def _drawing_in_new_paragraph(document, element):
 
 
 def _frame_sizes(element):
-    """The anchor's wp:extent and every a:xfrm/a:ext below it, as (cx, cy) tuples in points."""
+    """The anchor's wp:extent and every a:xfrm/a:ext below it, as (cx, cy) tuples in EMU."""
     extent = element.find(qn("wp:extent"))
     sizes = [(int(extent.get("cx")), int(extent.get("cy")))]
     for ext in element.xpath(".//a:xfrm/a:ext"):
