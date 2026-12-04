@@ -235,7 +235,7 @@ class ShapesKeepTheirSize(unittest.TestCase):
         self.assertAlmostEqual(int(inner_extent.get("cy")), _emu(108), delta=1)
         outer = box.find(qn("wp:extent"))
         self.assertEqual((int(outer.get("cx")), int(outer.get("cy"))), (_emu(400), _emu(60)))
-        outer_xfrm = box.find(qn("wp:extent")).getparent().xpath("./a:graphic/a:graphicData/wps:wsp/wps:spPr/a:xfrm/a:ext")[0]
+        outer_xfrm = box.xpath("./a:graphic/a:graphicData/*/*[local-name()='spPr']/a:xfrm/a:ext")[0]
         self.assertEqual((int(outer_xfrm.get("cx")), int(outer_xfrm.get("cy"))), (_emu(400), _emu(60)))
 
 
