@@ -240,21 +240,35 @@ def _parse_tree(blocks: list) -> list:
     return root
 
 
+def _matching_key(record: dict, name: str):
+    """The key for `name`: an exact match first, else the first key equal ignoring case."""
+    if name in record:
+        return name
+    folded = name.casefold()
+    for key in record:
+        if isinstance(key, str) and key.casefold() == folded:
+            return key
+    return None
+
+
 def _resolve_value(scope: list, name: str):
     """Innermost record first, then outwards. (found, value)."""
     for record in scope:
-        if isinstance(record, dict) and name in record:
-            return True, record[name]
+        if isinstance(record, dict):
+            key = _matching_key(record, name)
+            if key is not None:
+                return True, record[key]
     return False, None
 
 
 def _group_records(scope: list, roots: dict, name: str, result: MergeResult) -> list:
     """The records a group repeats over: read from the innermost record only."""
     source = scope[0] if scope else roots
-    if not (isinstance(source, dict) and name in source):
+    key = _matching_key(source, name) if isinstance(source, dict) else None
+    if key is None:
         _add_once(result.groups_missing, name)
         return []
-    value = source[name]
+    value = source[key]
     if isinstance(value, dict):
         return [value]
     if isinstance(value, (list, tuple)):

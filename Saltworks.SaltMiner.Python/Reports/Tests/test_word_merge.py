@@ -319,6 +319,68 @@ class GroupResolution(unittest.TestCase):
         self.assertEqual(result.groups_missing, ["Gone"])
 
 
+class LetterCase(unittest.TestCase):
+    def _merge(self, record, *names):
+        document = docx.Document()
+        add_field(document.add_paragraph(), "TableStart:Section1")
+        for name in names:
+            add_field(document.add_paragraph(), name)
+        add_field(document.add_paragraph(), "TableEnd:Section1")
+        result = merge_document(document, bind_roots(record))
+        texts = [paragraph_text(p) for p in document.element.body.iter(qn("w:p"))]
+        return result, [t for t in texts if t]
+
+    def test_a_field_differing_only_in_case_is_filled(self):
+        result, texts = self._merge({"EngagementAttribute_apm": "X1"}, "EngagementAttribute_APM")
+        self.assertEqual(texts, ["X1"])
+        self.assertEqual(result.unmatched, [])
+
+    def test_an_exact_match_wins_over_a_case_insensitive_one(self):
+        result, texts = self._merge({"Name": "exact", "NAME": "other"}, "Name", "NAME")
+        self.assertEqual(texts, ["exact", "other"])
+        self.assertEqual(result.unmatched, [])
+
+    def test_a_group_name_differing_only_in_case_repeats_over_the_list(self):
+        document = docx.Document()
+        add_field(document.add_paragraph(), "TableStart:Section1")
+        add_field(document.add_paragraph(), "TableStart:issues")
+        add_field(document.add_paragraph(), "Title")
+        add_field(document.add_paragraph(), "TableEnd:issues")
+        add_field(document.add_paragraph(), "TableEnd:Section1")
+        record = {"Issues": [{"Title": "a"}, {"Title": "b"}]}
+        result = merge_document(document, bind_roots(record))
+        texts = [paragraph_text(p) for p in document.element.body.iter(qn("w:p"))]
+        self.assertEqual([t for t in texts if t], ["a", "b"])
+        self.assertEqual(result.groups_missing, [])
+
+    def test_a_section_root_marker_differing_in_case_binds_the_record(self):
+        document = docx.Document()
+        add_field(document.add_paragraph(), "TableStart:section1")
+        add_field(document.add_paragraph(), "Name")
+        add_field(document.add_paragraph(), "TableEnd:section1")
+        result = merge_document(document, bind_roots({"Name": "Acme"}))
+        texts = [paragraph_text(p) for p in document.element.body.iter(qn("w:p"))]
+        self.assertEqual([t for t in texts if t], ["Acme"])
+        self.assertEqual(result.groups_missing, [])
+
+    def test_a_field_with_no_key_in_any_case_is_still_unmatched_and_removed(self):
+        result, texts = self._merge({"Name": "Acme"}, "NoSuchField")
+        self.assertEqual(result.unmatched, ["NoSuchField"])
+        self.assertEqual(texts, [])
+
+    def test_an_inner_record_is_read_before_an_outer_one_when_only_case_differs(self):
+        document = docx.Document()
+        add_field(document.add_paragraph(), "TableStart:Section1")
+        add_field(document.add_paragraph(), "TableStart:Items")
+        add_field(document.add_paragraph(), "label")
+        add_field(document.add_paragraph(), "TableEnd:Items")
+        add_field(document.add_paragraph(), "TableEnd:Section1")
+        record = {"label": "outer", "Items": [{"LABEL": "inner"}]}
+        merge_document(document, bind_roots(record))
+        texts = [paragraph_text(p) for p in document.element.body.iter(qn("w:p"))]
+        self.assertEqual([t for t in texts if t], ["inner"])
+
+
 if __name__ == "__main__":
     unittest.main()
 
