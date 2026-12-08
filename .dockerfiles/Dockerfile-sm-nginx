@@ -3,17 +3,21 @@ FROM nginx:1.30.8
 
 ENV APP_ROOT=/opt/saltworks/saltminer
 
+# openssl CLI: the entrypoint generates a per-instance TLS key and certificate
+# at first start. No key material is ever built into this image.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssl \
+    && rm -rf /var/lib/apt/lists/*
+
 # UI web artifacts
 COPY ./artifacts/dist/ui-web/smpgui ${APP_ROOT}/app/ui-web/smpgui
 
-# Defaults bundle — seeded to customer dir on first run
+# Defaults bundle — nginx.conf is seeded to the customer dir on first run.
+# TLS cert/key are NOT shipped; see docker-entrypoint.sh.
 COPY Saltworks.SaltMiner.Nginx/nginx.conf    /etc/nginx-defaults/nginx.conf
-COPY Saltworks.SaltMiner.Nginx/saltminer.crt /etc/nginx-defaults/saltminer.crt
-COPY Saltworks.SaltMiner.Nginx/saltminer.key /etc/nginx-defaults/saltminer.key
 COPY Saltworks.SaltMiner.Nginx/docker-entrypoint.sh /docker-entrypoint.sh
 
-RUN chmod +x /docker-entrypoint.sh \
-    && chmod 600 /etc/nginx-defaults/saltminer.key
+RUN chmod +x /docker-entrypoint.sh
 
 # `podman stop` sends this to PID 1.  The nginx base image sets STOPSIGNAL SIGQUIT
 # (graceful shutdown) which waits for active proxy connections (Kibana keepalive/
