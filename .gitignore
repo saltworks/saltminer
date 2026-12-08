@@ -52,3 +52,11 @@ ai/scratch/
 # Private AI team repo-in-a-repo (never committed to the public repo)
 /ai-team/
 CLAUDE.local.md
+
+# sm-nginx TLS material is generated per instance at runtime; never commit it.
+# (Scoped to nginx paths: Saltworks.SaltMiner.Python uses a different saltminer.key.)
+Saltworks.SaltMiner.Nginx/*.crt
+Saltworks.SaltMiner.Nginx/*.key
+Saltworks.SaltMiner.Nginx/*.pem
+deploy/nginx/*.crt
+deploy/nginx/*.key
