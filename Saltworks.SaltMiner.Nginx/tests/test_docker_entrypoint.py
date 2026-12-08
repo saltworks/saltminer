@@ -119,6 +119,17 @@ def spki_sha256_of_cert(cert: Path) -> str:
     return openssl("dgst", "-sha256", "-r", input_bytes=der).decode().split()[0]
 
 
+def subject_cn(cert: Path) -> str:
+    """Returns the subject CN. RFC2253 output is identical across OpenSSL
+    releases; the default format changed ('CN = x' in 3.0, 'CN=x' later)."""
+    subject = openssl("x509", "-in", str(cert), "-noout", "-subject",
+                      "-nameopt", "RFC2253").decode().strip()
+    subject = subject.removeprefix("subject=")
+    match = re.search(r"(?:^|,)CN=([^,]+)", subject)
+    assert match, subject
+    return match.group(1)
+
+
 def mode(path: Path) -> int:
     return stat.S_IMODE(path.stat().st_mode)
 
@@ -164,7 +175,8 @@ def run(env: Env, **overrides: str | None) -> Result:
         else:
             process_env[name] = value
     proc = subprocess.run(
-        ["sh", str(ENTRYPOINT)], env=process_env, capture_output=True, text=True, timeout=60
+        ["sh", str(ENTRYPOINT)], env=process_env, capture_output=True, text=True,
+        stdin=subprocess.DEVNULL, start_new_session=True, timeout=60,
     )
     calls = env.nginx_calls.read_text().splitlines() if env.nginx_calls.exists() else []
     return Result(proc.returncode, proc.stdout + proc.stderr, calls)
@@ -182,7 +194,7 @@ class TestGeneration:
         assert result.returncode == 0, result.output
         text = cert_text(env.customer / CERT)
         assert "ASN1 OID: prime256v1" in text
-        assert "CN = saltminer.example.com" in text
+        assert subject_cn(env.customer / CERT) == "saltminer.example.com"
         assert "DNS:saltminer.example.com" in text
         assert "DNS:localhost" in text and "IP Address:127.0.0.1" in text
         assert "TLS Web Server Authentication" in text
@@ -237,8 +249,7 @@ class TestGeneration:
 
         assert result.returncode == 0, result.output
         text = cert_text(env.customer / CERT)
-        subject = openssl("x509", "-in", str(env.customer / CERT), "-noout", "-subject").decode()
-        assert re.search(r"CN\s*=\s*saltminer(,|$)", subject.strip())
+        assert subject_cn(env.customer / CERT) == "saltminer"
         assert "DNS:saltminer," in text
         assert "DNS:saltminer.corp.local" in text
         assert "IP Address:10.0.4.20" in text
@@ -286,7 +297,7 @@ class TestCustomerCertificates:
 
         assert result.returncode == 0, result.output
         assert not (env.customer / MARKER).exists()
-        assert "CN = customer.example.com" in cert_text(env.customer / CERT)
+        assert subject_cn(env.customer / CERT) == "customer.example.com"
 
     def test_fails_when_only_the_certificate_is_present(self, env: Env) -> None:
         make_pair(env.customer)
@@ -382,7 +393,7 @@ class TestRotationAndLegacy:
         assert result.returncode == 0, result.output
         assert "regenerating" in result.output
         assert fingerprint(env.customer / CERT) != before
-        assert "CN = saltminer.example.com" in cert_text(env.customer / CERT)
+        assert subject_cn(env.customer / CERT) == "saltminer.example.com"
 
     def test_legacy_constant_matches_the_shipped_legacy_certificate(self) -> None:
         constant = re.search(

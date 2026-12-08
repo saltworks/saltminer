@@ -122,7 +122,9 @@ pubkey_pem_sha256() {
 
 # Prints the SPKI SHA-256 of a private key file, or nothing if unreadable.
 key_spki_sha256() {
-    openssl pkey -in "$1" -pubout 2>/dev/null | pubkey_pem_sha256
+    # -passin with an empty passphrase: an encrypted key fails immediately
+    # instead of openssl prompting on the terminal and hanging startup.
+    openssl pkey -in "$1" -passin pass: -pubout 2>/dev/null </dev/null | pubkey_pem_sha256
 }
 
 # Prints the SPKI SHA-256 of a certificate file, or nothing if unreadable.
