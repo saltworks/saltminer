@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM nginx:1.30.6
+FROM nginx:1.30.8
 
 ENV APP_ROOT=/opt/saltworks/saltminer
 
