@@ -3,7 +3,7 @@
 services:
   init:
     image: docker.io/library/busybox
-    container_name: sm-init
+    container_name: ${SM_NAME_PREFIX:-}sm-init
     volumes:
     # APP_ROOT (e.g. /opt/saltworks) must already exist on the host.
     # :z applies a shared SELinux label so the container may write here on
@@ -32,7 +32,7 @@ services:
 
   sm-nginx:
     image: ${CONTAINER_REGISTRY}/saltworks/saltminer:${SM_NGINX_IMAGE_VERSION}
-    container_name: sm-nginx
+    container_name: ${SM_NAME_PREFIX:-}sm-nginx
     # Host ports are overridable for rootless Podman, which cannot bind <1024:
     # Recommend setting NGINX_HTTP_PORT=8080 / NGINX_HTTPS_PORT=8443 in .env 
     # and forward 80/443 with the host firewall (see PODMAN.MD). 
@@ -53,7 +53,7 @@ services:
     - KIBANA_HOST=${KIBANA_HOST}
     - SM_PUBLIC_HOSTNAME=${SM_PUBLIC_HOSTNAME:-}
     networks:
-    - ${CONTAINER_NETWORK}
+    - saltminer
     restart: "always"
     depends_on:
       init:
@@ -67,7 +67,7 @@ services:
 
   api:
     image: ${CONTAINER_REGISTRY}/saltworks/saltminer:${SM_API_IMAGE_VERSION}
-    container_name: api
+    container_name: ${SM_NAME_PREFIX:-}api
     user: "${CONTAINER_UID_GID}"
     expose:
     - "5000"
@@ -79,7 +79,7 @@ services:
     - ELASTICSEARCH_CONNECTION_STRING=${ELASTICSEARCH_CONNECTION_STRING}
     - KIBANA_URL=${KIBANA_URL}
     networks:
-    - ${CONTAINER_NETWORK}
+    - saltminer
     restart: "always"
     healthcheck:
       test:
@@ -96,7 +96,7 @@ services:
 
   ui-api:
     image: ${CONTAINER_REGISTRY}/saltworks/saltminer:${SM_UI_API_IMAGE_VERSION}
-    container_name: ui-api
+    container_name: ${SM_NAME_PREFIX:-}ui-api
     user: "${CONTAINER_UID_GID}"
     hostname: ui-api
     expose:
@@ -108,7 +108,7 @@ services:
     environment:
     - KIBANA_URL=${KIBANA_URL}
     networks:
-    - ${CONTAINER_NETWORK}
+    - saltminer
     restart: "always"
     healthcheck:
       test:
@@ -127,7 +127,7 @@ services:
 
   sm-services:
     image: ${CONTAINER_REGISTRY}/saltworks/saltminer:${SM_SERVICES_IMAGE_VERSION}
-    container_name: sm-services
+    container_name: ${SM_NAME_PREFIX:-}sm-services
     user: "${CONTAINER_UID_GID}"
     hostname: services
     volumes:
@@ -141,7 +141,7 @@ services:
     environment:
     - ELASTICSEARCH_CONNECTION_STRING=${ELASTICSEARCH_CONNECTION_STRING}
     networks:
-    - ${CONTAINER_NETWORK}
+    - saltminer
     restart: "always"
     depends_on:
       init:
@@ -153,7 +153,7 @@ services:
 
   jobmanager:
     image: ${CONTAINER_REGISTRY}/saltworks/saltminer:${SM_JOBMANAGER_IMAGE_VERSION}
-    container_name: jobmanager
+    container_name: ${SM_NAME_PREFIX:-}jobmanager
     user: "${CONTAINER_UID_GID}"
     hostname: jobmanager
     volumes:
@@ -161,7 +161,7 @@ services:
     - ${APP_ROOT}/saltminer/app/ui-files:${CONTAINER_APP_ROOT}/saltminer/app/ui-files:z
     - ${APP_ROOT}/saltminer/logs:${CONTAINER_APP_ROOT}/saltminer/logs:z
     networks:
-    - ${CONTAINER_NETWORK}
+    - saltminer
     restart: "always"
     depends_on:
       api:
@@ -214,4 +214,4 @@ networks:
   saltminer:
     driver: bridge
     external: true
-    name: saltminer
+    name: ${CONTAINER_NETWORK:-saltminer}
